@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no" />
+<title>a question for you</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Poppins:wght@400;500;600&display=swap');
+
+  :root{
+    --night-1: #1c1220;
+    --night-2: #2a1a2e;
+    --blush: #ffd7e0;
+    --rose: #ff7597;
+    --rose-deep: #e64d75;
+    --gold: #f0b84b;
+    --cream: #fff8f2;
+    --muted: #c9abc7;
+    --card-bg: rgba(255,255,255,0.06);
+    --card-border: rgba(255,255,255,0.14);
+  }
+
+  *{ box-sizing: border-box; }
+
+  html, body{
+    margin:0; padding:0; height:100%;
+    background:
+      radial-gradient(circle at 20% 15%, rgba(255,117,151,0.14), transparent 45%),
+      radial-gradient(circle at 85% 80%, rgba(240,184,75,0.10), transparent 50%),
+      linear-gradient(160deg, var(--night-1), var(--night-2));
+    color: var(--cream);
+    font-family: 'Poppins', sans-serif;
+    overflow-x: hidden;
+  }
+
+  .display{ font-family: 'Cormorant Garamond', serif; }
+
+  #app{
+    position: relative;
+    min-height: 100vh;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  /* ambient floating hearts */
+  .hearts{
+    position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden;
+  }
+  .heart{
+    position: absolute; bottom: -10%;
+    opacity: 0.18;
+    color: var(--rose);
+    font-size: 18px;
+    animation: rise linear infinite;
+  }
+  @keyframes rise{
+    0%{ transform: translateY(0) translateX(0) rotate(0deg); opacity:0; }
+    10%{ opacity: 0.25; }
+    90%{ opacity: 0.18; }
+    100%{ transform: translateY(-115vh) translateX(var(--drift, 20px)) rotate(20deg); opacity:0; }
+  }
+
+  .screen{
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 560px;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    animation: fadein 0.5s ease;
+  }
+  .screen.active{ display: flex; }
+  @keyframes fadein{ from{ opacity:0; transform: translateY(8px);} to{opacity:1; transform:none;} }
+
+  .eyebrow{
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+
+  h1.question{
+    font-size: clamp(34px, 7vw, 54px);
+    font-weight: 600;
+    line-height: 1.15;
+    margin: 0 0 48px 0;
+    color: var(--cream);
+  }
+  h1.question .accent{ color: var(--rose); font-style: italic; }
+
+  /* ---- hero button stage ---- */
+  .stage{
+    position: relative;
+    width: 100%;
+    height: 260px;
+    margin-top: 4px;
+  }
+
+  .btn{
+    border: none;
+    border-radius: 999px;
+    cursor: pointer;
+    font-family: 'Poppins', sans-serif;
+    font-weight: 600;
+    transition: transform 0.15s ease, background 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  #yesBtn{
+    position: absolute;
+    left: 50%; top: 50%;
+    transform: translate(-50%,-50%) scale(1);
+    padding: 18px 46px;
+    font-size: 18px;
+    background: linear-gradient(135deg, var(--rose), var(--rose-deep));
+    color: #fff8f2;
+    box-shadow: 0 10px 30px rgba(230,77,117,0.35);
+    z-index: 2;
+  }
+  #yesBtn:hover{ box-shadow: 0 14px 36px rgba(230,77,117,0.5); }
+
+  #noBtn{
+    position: absolute;
+    padding: 14px 30px;
+    font-size: 15px;
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--card-border);
+    z-index: 3;
+  }
+  #noBtn:hover{ color: var(--cream); }
+
+  .hint{
+    margin-top: 28px;
+    font-size: 13px;
+    color: var(--muted);
+    min-height: 18px;
+  }
+
+  /* ---- picker steps ---- */
+  .step-label{
+    font-size: 12px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 10px;
+  }
+  h2.step-title{
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(26px, 5vw, 34px);
+    font-weight: 600;
+    margin: 0 0 30px 0;
+  }
+
+  .grid{
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    width: 100%;
+  }
+  @media (max-width: 480px){
+    .grid{ grid-template-columns: repeat(2, 1fr); }
+  }
+
+  .option{
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 18px 10px;
+    cursor: pointer;
+    color: var(--cream);
+    font-family: 'Poppins', sans-serif;
+    font-size: 13.5px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.18s ease;
+  }
+  .option .emoji{ font-size: 26px; }
+  .option:hover{ border-color: var(--rose); transform: translateY(-2px); }
+  .option.selected{
+    background: linear-gradient(135deg, rgba(255,117,151,0.22), rgba(240,184,75,0.14));
+    border-color: var(--rose);
+    box-shadow: 0 8px 22px rgba(230,77,117,0.25);
+  }
+
+  .nav-row{
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 34px;
+  }
+  .primary-btn{
+    padding: 14px 40px;
+    border-radius: 999px;
+    border: none;
+    font-weight: 600;
+    font-size: 15px;
+    cursor: pointer;
+    background: linear-gradient(135deg, var(--rose), var(--rose-deep));
+    color: var(--cream);
+    box-shadow: 0 10px 26px rgba(230,77,117,0.3);
+    transition: opacity 0.2s ease, transform 0.15s ease;
+  }
+  .primary-btn:disabled{
+    opacity: 0.35;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+  .primary-btn:not(:disabled):hover{ transform: translateY(-1px); }
+
+  .ghost-btn{
+    padding: 14px 26px;
+    border-radius: 999px;
+    border: 1px solid var(--card-border);
+    background: transparent;
+    color: var(--muted);
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .ghost-btn:hover{ color: var(--cream); }
+
+  input.name-input{
+    width: 100%;
+    max-width: 320px;
+    padding: 14px 18px;
+    border-radius: 14px;
+    border: 1px solid var(--card-border);
+    background: var(--card-bg);
+    color: var(--cream);
+    font-family: 'Poppins', sans-serif;
+    font-size: 15px;
+    outline: none;
+    text-align: center;
+  }
+  input.name-input:focus{ border-color: var(--rose); }
+  input.name-input::placeholder{ color: var(--muted); }
+
+  /* ---- summary ---- */
+  .summary-card{
+    width: 100%;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 20px;
+    padding: 26px 24px;
+    text-align: left;
+    margin-bottom: 30px;
+  }
+  .summary-row{
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    font-size: 14.5px;
+  }
+  .summary-row:last-child{ border-bottom: none; }
+  .summary-row .label{ color: var(--muted); }
+  .summary-row .value{ color: var(--cream); font-weight: 500; }
+
+  /* ---- final ---- */
+  .final-emoji{ font-size: 56px; margin-bottom: 18px; }
+
+  /* ---- replies peek ---- */
+  .peek-link{
+    position: fixed;
+    bottom: 14px;
+    right: 16px;
+    font-size: 11px;
+    color: rgba(255,255,255,0.28);
+    text-decoration: none;
+    letter-spacing: 0.05em;
+    z-index: 5;
+    cursor: pointer;
+    user-select: none;
+  }
+  .peek-link:hover{ color: rgba(255,255,255,0.6); }
+
+  .overlay{
+    position: fixed; inset: 0;
+    background: rgba(10,6,12,0.88);
+    z-index: 20;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .overlay.active{ display: flex; }
+  .overlay-card{
+    width: 100%; max-width: 460px;
+    max-height: 80vh;
+    overflow-y: auto;
+    background: var(--night-2);
+    border: 1px solid var(--card-border);
+    border-radius: 20px;
+    padding: 26px;
+  }
+  .overlay-card h3{ font-family: 'Cormorant Garamond', serif; font-size: 24px; margin: 0 0 16px 0; }
+  .reply-item{
+    background: rgba(255,255,255,0.05);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 10px;
+    font-size: 13.5px;
+    text-align: left;
+  }
+  .reply-item .who{ font-weight: 600; color: var(--gold); margin-bottom: 4px; }
+  .reply-item .when{ color: var(--muted); font-size: 11px; margin-top: 6px; }
+  .empty-note{ color: var(--muted); font-size: 13.5px; }
+  .overlay-close{
+    margin-top: 16px;
+    width: 100%;
+  }
+</style>
+</head>
+<body>
+
+<div class="hearts" id="hearts"></div>
+
+<div id="app">
+
+  <!-- SCREEN 1: the question -->
+  <section class="screen active" id="screen-ask">
+    <div class="eyebrow">a question, if you have a second</div>
+    <h1 class="question">Do you wanna<br/>be my <span class="accent display">date?</span></h1>
+    <div class="stage" id="stage">
+      <button class="btn" id="yesBtn">Yes</button>
+      <button class="btn" id="noBtn">No</button>
+    </div>
+    <div class="hint" id="hint"></div>
+  </section>
+
+  <!-- SCREEN 2: name (optional) -->
+  <section class="screen" id="screen-name">
+    <div class="step-label">before we plan it</div>
+    <h2 class="step-title display">What should I call you?</h2>
+    <input class="name-input" id="nameInput" type="text" placeholder="your name (optional)" maxlength="40" />
+    <div class="nav-row">
+      <button class="primary-btn" id="nameNext">Continue</button>
+    </div>
+  </section>
+
+  <!-- SCREEN 3: place -->
+  <section class="screen" id="screen-place">
+    <div class="step-label">step 1 of 3</div>
+    <h2 class="step-title display">Where should we go?</h2>
+    <div class="grid" id="placeGrid"></div>
+    <div class="nav-row">
+      <button class="primary-btn" id="placeNext" disabled>Continue</button>
+    </div>
+  </section>
+
+  <!-- SCREEN 4: drink -->
+  <section class="screen" id="screen-drink">
+    <div class="step-label">step 2 of 3</div>
+    <h2 class="step-title display">What are you drinking?</h2>
+    <div class="grid" id="drinkGrid"></div>
+    <div class="nav-row">
+      <button class="primary-btn" id="drinkNext" disabled>Continue</button>
+    </div>
+  </section>
+
+  <!-- SCREEN 5: food -->
+  <section class="screen" id="screen-food">
+    <div class="step-label">step 3 of 3</div>
+    <h2 class="step-title display">And what are we eating?</h2>
+    <div class="grid" id="foodGrid"></div>
+    <div class="nav-row">
+      <button class="primary-btn" id="foodNext" disabled>Continue</button>
+    </div>
+  </section>
+
+  <!-- SCREEN 6: summary -->
+  <section class="screen" id="screen-summary">
+    <div class="step-label">last look</div>
+    <h2 class="step-title display">Here's our date</h2>
+    <div class="summary-card" id="summaryCard"></div>
+    <div class="nav-row">
+      <button class="ghost-btn" id="summaryBack">Change something</button>
+      <button class="primary-btn" id="summarySend">Send it to him</button>
+    </div>
+  </section>
+
+  <!-- SCREEN 7: sent -->
+  <section class="screen" id="screen-sent">
+    <div class="final-emoji">💌</div>
+    <h2 class="step-title display">Sent.</h2>
+    <p style="color: var(--muted); font-size: 15px; max-width: 380px;">
+      He'll see exactly what you picked. See you soon.
+    </p>
+  </section>
+
+</div>
+
+<a class="peek-link" id="peekLink">♡ replies</a>
+
+<div class="overlay" id="overlay">
+  <div class="overlay-card">
+    <h3 class="display">Her replies</h3>
+    <div id="repliesList"></div>
+    <button class="primary-btn overlay-close" id="closeOverlay">Close</button>
+  </div>
+</div>
+
+<script>
+(function(){
+
+  /* ---------------- notification topic ----------------
+     This is a private, hard-to-guess "channel" on ntfy.sh (a free push
+     notification service, no signup needed). Subscribe to this exact
+     topic name in the ntfy app or at https://ntfy.sh/<topic> to get
+     pinged the instant she submits her answer.
+  ---------------------------------------------------- */
+  var NTFY_TOPIC = 'date-reply-fw12yoz2uy';
+
+  /* ---------------- ambient hearts ---------------- */
+  var heartsWrap = document.getElementById('hearts');
+  var symbols = ['♥','♡'];
+  for(var i=0;i<14;i++){
+    var h = document.createElement('div');
+    h.className = 'heart';
+    h.textContent = symbols[Math.floor(Math.random()*symbols.length)];
+    h.style.left = Math.random()*100 + 'vw';
+    h.style.fontSize = (12 + Math.random()*16) + 'px';
+    h.style.animationDuration = (10 + Math.random()*14) + 's';
+    h.style.animationDelay = (Math.random()*12) + 's';
+    h.style.setProperty('--drift', (Math.random()*80 - 40) + 'px');
+    heartsWrap.appendChild(h);
+  }
+
+  /* ---------------- screen navigation ---------------- */
+  var screens = {};
+  document.querySelectorAll('.screen').forEach(function(s){ screens[s.id] = s; });
+  function goTo(id){
+    Object.values(screens).forEach(function(s){ s.classList.remove('active'); });
+    screens[id].classList.add('active');
+    window.scrollTo(0,0);
+  }
+
+  /* ---------------- screen 1: yes / no dodge ---------------- */
+  var stage = document.getElementById('stage');
+  var yesBtn = document.getElementById('yesBtn');
+  var noBtn = document.getElementById('noBtn');
+  var hint = document.getElementById('hint');
+
+  var dodgeCount = 0;
+  var yesScale = 1;
+  var noLabels = ['No','Nope','Are you sure?','Really sure?','Think again','Last chance','Okay okay'];
+  var hintLabels = [
+    '',
+    'it moved. weird.',
+    'huh, it did it again',
+    'okay this is on purpose now',
+    'you can keep trying, it won\'t work',
+    'the button has made its choice',
+    'at this point just say yes 🙂'
+  ];
+
+  function placeNoRandomly(){
+    var sw = stage.clientWidth, sh = stage.clientHeight;
+    var bw = noBtn.offsetWidth || 110, bh = noBtn.offsetHeight || 46;
+    var maxX = Math.max(sw - bw, 0);
+    var maxY = Math.max(sh - bh, 0);
+    var x = Math.random() * maxX;
+    var y = Math.random() * maxY;
+    noBtn.style.left = x + 'px';
+    noBtn.style.top = y + 'px';
+  }
+
+  // initial placement: bottom-left-ish, away from center where Yes sits
+  function initialNoPlacement(){
+    var sw = stage.clientWidth, sh = stage.clientHeight;
+    noBtn.style.left = (sw*0.12) + 'px';
+    noBtn.style.top = (sh*0.78) + 'px';
+  }
+  initialNoPlacement();
+  window.addEventListener('resize', function(){
+    if(dodgeCount === 0) initialNoPlacement();
+  });
+
+  function growYes(){
+    dodgeCount++;
+    yesScale = Math.min(1 + dodgeCount * 0.14, 2.6);
+    yesBtn.style.transform = 'translate(-50%,-50%) scale(' + yesScale + ')';
+    var labelIdx = Math.min(dodgeCount, noLabels.length - 1);
+    noBtn.textContent = noLabels[labelIdx];
+    var hintIdx = Math.min(dodgeCount, hintLabels.length - 1);
+    hint.textContent = hintLabels[hintIdx];
+    placeNoRandomly();
+  }
+
+  function dodge(e){
+    e.preventDefault();
+    growYes();
+  }
+  noBtn.addEventListener('mouseenter', dodge);
+  noBtn.addEventListener('click', dodge);
+  noBtn.addEventListener('touchstart', dodge, {passive:false});
+
+  yesBtn.addEventListener('click', function(){
+    goTo('screen-name');
+  });
+
+  /* ---------------- option data ---------------- */
+  var places = [
+    {v:'9hiwa asal kifk', e:'☕'},
+    {v:'machiya ala ll bhar', e:'🏖️'},
+    {v:'Cinema night', e:'🎬'},
+    {v:'3chya 9am9oum', e:'🍽️'},
+    {v:'Picnic', e:'🧺'},
+    {v:'edseds', e:'🌆'},
+  ];
+  var drinks = [
+    {v:'Coffee', e:'☕'},
+    {v:'Tea', e:'🍵'},
+    {v:'hache ll mhal', e:'🍷'},
+    {v:'Cocktail', e:'🍸'},
+    {v:'Juice', e:'🧃'},
+    {v:'Milkshake', e:'🥤'},
+  ];
+  var foods = [
+    {v:'Pizza', e:'🍕'},
+    {v:'Sushi', e:'🍣'},
+    {v:'Pasta', e:'🍝'},
+    {v:'Tacos', e:'🌮'},
+    {v:'Dessert only', e:'🍰'},
+    {v:'Surprise me', e:'✨'},
+  ];
+
+  var choice = { name:'', place:'', drink:'', food:'' };
+
+  function buildGrid(containerId, items, key, nextBtnId){
+    var grid = document.getElementById(containerId);
+    var nextBtn = document.getElementById(nextBtnId);
+    items.forEach(function(item){
+      var el = document.createElement('div');
+      el.className = 'option';
+      el.innerHTML = '<span class="emoji">'+item.e+'</span><span>'+item.v+'</span>';
+      el.addEventListener('click', function(){
+        grid.querySelectorAll('.option').forEach(function(o){ o.classList.remove('selected'); });
+        el.classList.add('selected');
+        choice[key] = item.v;
+        nextBtn.disabled = false;
+      });
+      grid.appendChild(el);
+    });
+  }
+  buildGrid('placeGrid', places, 'place', 'placeNext');
+  buildGrid('drinkGrid', drinks, 'drink', 'drinkNext');
+  buildGrid('foodGrid', foods, 'food', 'foodNext');
+
+  document.getElementById('nameNext').addEventListener('click', function(){
+    choice.name = document.getElementById('nameInput').value.trim();
+    goTo('screen-place');
+  });
+  document.getElementById('placeNext').addEventListener('click', function(){ goTo('screen-drink'); });
+  document.getElementById('drinkNext').addEventListener('click', function(){ goTo('screen-food'); });
+  document.getElementById('foodNext').addEventListener('click', function(){
+    renderSummary();
+    goTo('screen-summary');
+  });
+  document.getElementById('summaryBack').addEventListener('click', function(){ goTo('screen-place'); });
+
+  function renderSummary(){
+    var card = document.getElementById('summaryCard');
+    var rows = [];
+    if(choice.name){
+      rows.push(['From', choice.name]);
+    }
+    rows.push(['Place', choice.place]);
+    rows.push(['Drink', choice.drink]);
+    rows.push(['Food', choice.food]);
+    card.innerHTML = rows.map(function(r){
+      return '<div class="summary-row"><span class="label">'+r[0]+'</span><span class="value">'+r[1]+'</span></div>';
+    }).join('');
+  }
+
+  /* ---------------- send / storage ---------------- */
+  document.getElementById('summarySend').addEventListener('click', function(){
+    saveResponse();
+    goTo('screen-sent');
+  });
+
+  function saveResponse(){
+    var record = {
+      name: choice.name || 'Anonymous',
+      place: choice.place,
+      drink: choice.drink,
+      food: choice.food,
+      timestamp: new Date().toISOString()
+    };
+    var key = 'responses:' + Date.now() + '-' + Math.random().toString(36).slice(2,8);
+    try{
+      if(window.storage && window.storage.set){
+        window.storage.set(key, JSON.stringify(record), true).catch(function(err){
+          console.error('storage set failed', err);
+        });
+      }
+    }catch(err){
+      console.error('storage error', err);
+    }
+    notifyByPush(record);
+  }
+
+  function notifyByPush(record){
+    var who = record.name && record.name !== 'Anonymous' ? record.name : 'She';
+    var body = who + ' said yes! 📍 ' + record.place + ' · 🥤 ' + record.drink + ' · 🍽️ ' + record.food;
+    try{
+      fetch('https://ntfy.sh/' + NTFY_TOPIC, {
+        method: 'POST',
+        headers: {
+          'Title': 'She said yes! 💌',
+          'Tags': 'heart'
+        },
+        body: body
+      }).catch(function(err){
+        console.error('push notify failed', err);
+      });
+    }catch(err){
+      console.error('push notify error', err);
+    }
+  }
+
+  /* ---------------- replies peek ---------------- */
+  var overlay = document.getElementById('overlay');
+  var repliesList = document.getElementById('repliesList');
+  document.getElementById('peekLink').addEventListener('click', function(){
+    loadReplies();
+    overlay.classList.add('active');
+  });
+  document.getElementById('closeOverlay').addEventListener('click', function(){
+    overlay.classList.remove('active');
+  });
+  overlay.addEventListener('click', function(e){
+    if(e.target === overlay) overlay.classList.remove('active');
+  });
+
+  function loadReplies(){
+    repliesList.innerHTML = '<div class="empty-note">Loading…</div>';
+    if(!(window.storage && window.storage.list)){
+      repliesList.innerHTML = '<div class="empty-note">Storage isn\'t available here.</div>';
+      return;
+    }
+    window.storage.list('responses:', true).then(function(res){
+      var keys = (res && res.keys) ? res.keys : [];
+      if(keys.length === 0){
+        repliesList.innerHTML = '<div class="empty-note">No replies yet.</div>';
+        return;
+      }
+      Promise.all(keys.map(function(k){
+        return window.storage.get(k, true).catch(function(){ return null; });
+      })).then(function(results){
+        var records = results
+          .filter(Boolean)
+          .map(function(r){ try{ return JSON.parse(r.value); }catch(e){ return null; } })
+          .filter(Boolean)
+          .sort(function(a,b){ return new Date(b.timestamp) - new Date(a.timestamp); });
+
+        if(records.length === 0){
+          repliesList.innerHTML = '<div class="empty-note">No replies yet.</div>';
+          return;
+        }
+        repliesList.innerHTML = records.map(function(r){
+          var when = new Date(r.timestamp).toLocaleString();
+          return '<div class="reply-item">' +
+            '<div class="who">'+ r.name +'</div>' +
+            '<div>📍 '+ r.place +' · 🥤 '+ r.drink +' · 🍽️ '+ r.food +'</div>' +
+            '<div class="when">'+ when +'</div>' +
+          '</div>';
+        }).join('');
+      });
+    }).catch(function(err){
+      console.error(err);
+      repliesList.innerHTML = '<div class="empty-note">Couldn\'t load replies yet — try again in a moment.</div>';
+    });
+  }
+
+})();
+</script>
+
+</body>
+</html>
